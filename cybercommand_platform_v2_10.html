@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>CyberCommand プラットフォーム構造（内部議論用 v0.2）</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #fafaf8;
+    --paper: #ffffff;
+    --ink: #1a1a1a;
+    --ink-soft: #444;
+    --muted: #888;
+    --rule: #e0e0dc;
+    --rule-strong: #c0c0bc;
+
+    --c-scs: #2b5c8f;
+    --c-cert: #b8862b;     /* 認証 - 金 */
+    --c-soc: #6b4f8f;
+    --c-pen: #8f5a2b;
+    --c-edu: #2b8f6b;
+    --c-prod: #6b6b6b;
+
+    --c-scs-bg: #eaf1f8;
+    --c-cert-bg: #faf3e3;
+    --c-soc-bg: #f0ebf5;
+    --c-pen-bg: #f5ede4;
+    --c-edu-bg: #e8f3ee;
+    --c-prod-bg: #efefed;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px;
+  }
+
+  .doc {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* ===== Header ===== */
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 12px;
+    margin-bottom: 28px;
+  }
+  .doc-title {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .doc-title .sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: 12px;
+  }
+  .doc-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* ===== Section ===== */
+  .section { margin-bottom: 40px; }
+  .section-title {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--rule);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .section-title .ja {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    font-weight: 600;
+    text-transform: none;
+  }
+
+  /* ===== Concept Statement ===== */
+  .concept {
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-left: 4px solid var(--c-cert);
+    padding: 18px 24px;
+    margin-bottom: 28px;
+  }
+  .concept-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--c-cert);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .concept-text {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .concept-text em {
+    background: linear-gradient(transparent 60%, var(--c-cert-bg) 60%);
+    font-style: normal;
+    padding: 0 2px;
+  }
+
+  /* ===== Platform Diagram ===== */
+  .platform {
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    padding: 28px;
+  }
+
+  .flow {
+    display: grid;
+    grid-template-columns: 220px 60px 1fr;
+    gap: 0;
+    align-items: stretch;
+    margin-bottom: 24px;
+  }
+
+  .flow-stage {
+    background: var(--c-scs-bg);
+    border: 1.5px solid var(--c-scs);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .flow-stage.cert {
+    background: var(--c-cert-bg);
+    border-color: var(--c-cert);
+  }
+  .flow-stage .stage-no {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .flow-stage .stage-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .flow-stage .stage-desc {
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .flow-stage .stage-tag {
+    display: inline-block;
+    background: var(--c-scs);
+    color: #fff;
+    padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    margin-top: 8px;
+    align-self: flex-start;
+  }
+  .flow-stage.cert .stage-tag {
+    background: var(--c-cert);
+  }
+  .flow-stage .stage-owner {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(0,0,0,0.15);
+    font-size: 10.5px;
+    color: var(--ink);
+  }
+  .flow-stage .stage-owner .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .flow-stage .stage-owner .name {
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .flow-products {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    align-content: center;
+  }
+  .prod-chip {
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-top: 3px solid var(--c-prod);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .prod-chip.soc { border-top-color: var(--c-soc); }
+  .prod-chip.pen { border-top-color: var(--c-pen); }
+  .prod-chip.edu { border-top-color: var(--c-edu); }
+  .prod-chip.prod { border-top-color: var(--c-prod); }
+  .prod-chip .chip-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .prod-chip .chip-name {
+    font-size: 12px;
+    font-weight: 700;
+    margin: 2px 0;
+  }
+  .prod-chip .chip-source {
+    font-size: 9.5px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .platform-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  /* ===== Role Matrix ===== */
+  .role-matrix {
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    overflow: hidden;
+  }
+  .role-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .role-table th, .role-table td {
+    text-align: left;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .role-table thead th {
+    background: #f5f5f1;
+    font-weight: 600;
+    font-size: 11px;
+    border-bottom: 1px solid var(--ink);
+    text-align: center;
+  }
+  .role-table thead th.phase-col .phase-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    display: block;
+  }
+  .role-table thead th.phase-col .phase-sub {
+    font-size: 9px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+  .role-table thead th.phase-col.entry {
+    background: var(--c-scs-bg);
+    border-bottom-color: var(--c-scs);
+  }
+  .role-table thead th.phase-col.cont {
+    background: var(--c-cert-bg);
+    border-bottom-color: var(--c-cert);
+  }
+
+  .role-table td.actor-cell {
+    background: #f5f5f1;
+    font-weight: 600;
+    border-right: 1px solid var(--rule);
+    width: 22%;
+  }
+  .role-table td.actor-cell .actor-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .role-table td.actor-cell .actor-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .role-cell {
+    width: 39%;
+  }
+  .role-cell.entry { background: linear-gradient(to bottom, var(--c-scs-bg) 0%, transparent 40%); }
+  .role-cell.cont { background: linear-gradient(to bottom, var(--c-cert-bg) 0%, transparent 40%); }
+  .role-cell .role-marker {
+    display: inline-block;
+    background: var(--ink);
+    color: #fff;
+    padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .role-cell .role-marker.partial {
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .role-cell .role-marker.none {
+    background: transparent;
+    color: var(--muted);
+    border: 1px dashed var(--rule-strong);
+  }
+  .role-cell ul {
+    list-style: none;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+  .role-cell ul li {
+    padding-left: 12px;
+    position: relative;
+  }
+  .role-cell ul li::before {
+    content: "·";
+    position: absolute;
+    left: 2px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .role-cell ul li.muted {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .role-note {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    padding: 10px 14px;
+    background: #f5f5f1;
+    border-left: 3px solid var(--c-cert);
+  }
+  .role-note strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ===== Package Matrix ===== */
+  .matrix-wrap {
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    overflow: hidden;
+  }
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .matrix-table th, .matrix-table td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: middle;
+  }
+  .matrix-table th {
+    background: #f5f5f1;
+    font-weight: 600;
+    font-size: 11px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .matrix-table th.tier-col {
+    text-align: center;
+    width: 130px;
+  }
+  .matrix-table th.tier-col .tier-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .matrix-table th.tier-col .tier-sub {
+    font-size: 9px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+  .matrix-table th.tier-col.t2 { background: #eef1f5; }
+  .matrix-table th.tier-col.t3 { background: #1a1a1a; color: #fff; }
+  .matrix-table th.tier-col.t3 .tier-name { color: #fff; }
+  .matrix-table th.tier-col.t3 .tier-sub { color: rgba(255,255,255,0.6); }
+
+  .matrix-table td.comp-cell {
+    border-left: 3px solid var(--c-prod);
+  }
+  .matrix-table td.comp-cell.scs { border-left-color: var(--c-scs); background: linear-gradient(to right, var(--c-scs-bg) 0%, transparent 30%); }
+  .matrix-table td.comp-cell.cert { border-left-color: var(--c-cert); background: linear-gradient(to right, var(--c-cert-bg) 0%, transparent 30%); }
+  .matrix-table td.comp-cell.soc { border-left-color: var(--c-soc); background: linear-gradient(to right, var(--c-soc-bg) 0%, transparent 30%); }
+  .matrix-table td.comp-cell.pen { border-left-color: var(--c-pen); background: linear-gradient(to right, var(--c-pen-bg) 0%, transparent 30%); }
+  .matrix-table td.comp-cell.edu { border-left-color: var(--c-edu); background: linear-gradient(to right, var(--c-edu-bg) 0%, transparent 30%); }
+  .matrix-table td.comp-cell.prod { border-left-color: var(--c-prod); background: linear-gradient(to right, var(--c-prod-bg) 0%, transparent 30%); }
+
+  .matrix-table td.comp-cell .name {
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .matrix-table td.comp-cell .detail {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .matrix-table td.check {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .check .y {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .check .y.partial {
+    background: #fff;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+  }
+  .check .n { color: #ccc; font-size: 14px; }
+  .check .note {
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .check .val {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .matrix-table tr.divider td {
+    background: #eee;
+    border-bottom: 1px solid var(--ink);
+    padding: 6px 14px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .matrix-table tr.divider.core td {
+    background: #e9e6dd;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .matrix-table tr.divider.module td {
+    background: var(--c-cert-bg);
+    color: var(--c-cert);
+    font-weight: 600;
+    border-top: 2px solid var(--c-cert);
+  }
+  .matrix-table tr.divider .divider-title {
+    font-size: 11px;
+    color: var(--ink);
+    margin-right: 12px;
+  }
+  .matrix-table tr.divider .divider-note {
+    font-family: 'Noto Sans JP', sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* module rows - free selection */
+  .matrix-table tr.module-row td.check {
+    background: var(--c-cert-bg);
+    background: linear-gradient(180deg, rgba(250,243,227,0.45) 0%, rgba(250,243,227,0.15) 100%);
+  }
+  .matrix-table tr.module-row td.check.t3-cell {
+    background: linear-gradient(180deg, rgba(26,26,26,0.92) 0%, rgba(26,26,26,0.85) 100%);
+    color: #fff;
+  }
+  .check .opt {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    line-height: 20px;
+    border: 1.5px dashed var(--c-cert);
+    color: var(--c-cert);
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #fff;
+  }
+  .matrix-table tr.module-row td.check.t3-cell .opt {
+    background: transparent;
+    border-color: var(--c-cert);
+    color: var(--c-cert);
+  }
+
+  .matrix-table tr.summary td {
+    background: #f5f5f1;
+    font-weight: 600;
+    font-size: 11px;
+    border-top: 1px solid var(--ink);
+    border-bottom: none;
+  }
+  .matrix-table tr.summary td.t3 { background: #1a1a1a; color: #fff; }
+
+  /* ===== Legend ===== */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    border-radius: 50%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .legend-dot.full { background: var(--ink); color: #fff; }
+  .legend-dot.partial { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+  .legend-dot.none { color: #ccc; font-size: 14px; }
+
+  /* ===== Module Detail ===== */
+  .module-detail {
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-top: 4px solid var(--c-soc);
+    padding: 0;
+    overflow: hidden;
+  }
+  .module-detail.soc { border-top-color: var(--c-soc); }
+  .module-detail.pen { border-top-color: var(--c-pen); }
+  .module-detail.edu { border-top-color: var(--c-edu); }
+  .module-detail.prod { border-top-color: var(--c-prod); }
+
+  .module-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    background: #fafaf8;
+  }
+  .module-header .mod-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 3px 8px;
+    background: #fff;
+    border: 1px solid var(--rule-strong);
+  }
+  .module-header .mod-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .module-header .mod-tag {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: #fff;
+    padding: 3px 10px;
+    background: var(--c-soc);
+    text-transform: uppercase;
+  }
+  .module-detail.pen .mod-tag { background: var(--c-pen); }
+  .module-detail.edu .mod-tag { background: var(--c-edu); }
+  .module-detail.prod .mod-tag { background: var(--c-prod); }
+
+  .module-tagline {
+    padding: 12px 22px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+    font-weight: 500;
+    background: #fff;
+  }
+  .module-tagline strong {
+    font-weight: 700;
+    background: linear-gradient(transparent 60%, var(--c-cert-bg) 60%);
+    padding: 0 2px;
+  }
+
+  .module-spec {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+  }
+  .spec-block {
+    padding: 14px 22px;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .spec-block:nth-child(2n) { border-right: none; }
+  .spec-block.full-width {
+    grid-column: 1 / -1;
+    border-right: none;
+  }
+  .spec-block .spec-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .spec-block .spec-body {
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+  .spec-block .spec-body strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .spec-block ul {
+    list-style: none;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+  .spec-block ul li {
+    padding-left: 14px;
+    position: relative;
+  }
+  .spec-block ul li::before {
+    content: "·";
+    position: absolute;
+    left: 4px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .spec-block .price-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .price-tier {
+    background: #fafaf8;
+    border: 1px solid var(--rule-strong);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .price-tier .pt-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .price-tier .pt-target {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 4px 0;
+  }
+  .price-tier .pt-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .diff-badge {
+    display: inline-block;
+    background: var(--c-cert-bg);
+    color: var(--c-cert);
+    border: 1px solid var(--c-cert);
+    padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  /* roadmap timeline block */
+  .roadmap-block {
+    background: linear-gradient(135deg, #f5f5f1 0%, var(--c-cert-bg) 100%);
+    padding: 14px 22px;
+    border-top: 1px solid var(--rule);
+  }
+  .roadmap-block .rm-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--c-cert);
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .roadmap-block .rm-grid {
+    display: grid;
+    grid-template-columns: 1fr 40px 1fr;
+    gap: 0;
+    align-items: stretch;
+  }
+  .roadmap-phase {
+    background: #fff;
+    border: 1px solid var(--rule-strong);
+    padding: 12px 14px;
+  }
+  .roadmap-phase.future {
+    border: 1px dashed var(--c-cert);
+    background: rgba(255,255,255,0.6);
+  }
+  .roadmap-phase .rp-when {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .roadmap-phase.future .rp-when { color: var(--c-cert); font-weight: 600; }
+  .roadmap-phase .rp-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .roadmap-phase .rp-desc {
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  .rm-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--c-cert);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  /* 2-level program block (education module) */
+  .level-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .level-card {
+    padding: 16px 20px;
+    border-right: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .level-card:last-child { border-right: none; }
+  .level-card.advanced {
+    background: linear-gradient(135deg, #fafaf8 0%, var(--c-cert-bg) 100%);
+    border-left: 3px solid var(--c-cert);
+  }
+  .level-card .lv-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    padding: 2px 8px;
+    background: #f5f5f1;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .level-card.advanced .lv-tag {
+    background: var(--c-cert);
+    color: #fff;
+  }
+  .level-card .lv-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .level-card .lv-target {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .level-card .lv-desc {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+  }
+  .level-card .lv-desc strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .level-card .lv-meta {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 4px 10px;
+    font-size: 11px;
+    line-height: 1.6;
+    padding-top: 8px;
+    border-top: 1px dashed var(--rule);
+  }
+  .level-card .lv-meta dt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding-top: 2px;
+  }
+  .level-card .lv-meta dd {
+    color: var(--ink-soft);
+  }
+  .level-card .lv-meta dd strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ===== Questions ===== */
+  .questions {
+    background: #fffce8;
+    border: 1px solid #e8d97a;
+    border-left: 4px solid #c4a942;
+    padding: 16px 20px;
+  }
+  .questions h3 {
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.15em;
+    color: #8a6f1a;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .q-list {
+    list-style: none;
+    counter-reset: q;
+  }
+  .q-list li {
+    counter-increment: q;
+    padding: 8px 0 8px 30px;
+    position: relative;
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    border-bottom: 1px dotted #e8d97a;
+  }
+  .q-list li:last-child { border-bottom: none; }
+  .q-list li::before {
+    content: "Q" counter(q);
+    position: absolute;
+    left: 0;
+    top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #8a6f1a;
+    letter-spacing: 0.05em;
+  }
+  .q-list li strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .q-list li .topic {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+    color: #8a6f1a;
+    margin-right: 8px;
+    text-transform: uppercase;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="doc">
+
+  <!-- Header -->
+  <div class="doc-header">
+    <div class="doc-title">CyberCommand プラットフォーム構造<span class="sub">— 内部議論用ドラフト v0.2</span></div>
+    <div class="doc-meta">
+      INTERNAL / WORKING DOC<br>
+      FOR DISCUSSION ONLY
+    </div>
+  </div>
+
+  <!-- Concept Statement -->
+  <div class="concept">
+    <div class="concept-label">CORE CONCEPT — 事業コンセプト</div>
+    <div class="concept-text">
+      <em>セキュリティスペシャリスト</em>がSCSチェックで現状を診断し、<em>コンサル</em>が必要なソリューションを紹介・誘導する、中堅・中小企業向けセキュリティ運用プラットフォーム。
+    </div>
+  </div>
+
+  <!-- Section 1: Platform Diagram -->
+  <div class="section">
+    <div class="section-title">
+      01 — Platform Architecture
+      <span class="ja">プラットフォーム全体構造</span>
+    </div>
+
+    <div class="platform">
+
+      <div class="flow">
+        <div class="flow-stage">
+          <div class="stage-no">— STAGE 01 —</div>
+          <div class="stage-title">SCSチェック（診断）</div>
+          <div class="stage-desc">セキュリティ成熟度<br>アセスメント（年1回）</div>
+          <div class="stage-tag">ENTRY POINT</div>
+          <div class="stage-owner">
+            <div class="label">担い手 / OWNER</div>
+            <div class="name">セキュリティスペシャリスト</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">→</div>
+
+        <div class="flow-stage cert">
+          <div class="stage-no">— STAGE 02 —</div>
+          <div class="stage-title">コンサル<br>（紹介・誘導）</div>
+          <div class="stage-desc">診断結果を受け、必要な<br>ソリューションへ誘導・伴走</div>
+          <div class="stage-tag">CORE</div>
+          <div class="stage-owner">
+            <div class="label">担い手 / OWNER</div>
+            <div class="name">コンサル</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow" style="grid-template-columns: 220px 60px 1fr; margin-top: 16px;">
+        <div style="display:flex; align-items:center; justify-content:flex-end; padding-right: 16px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.15em; text-align: right;">
+            STAGE 03<br>
+            <span style="color: var(--ink); font-weight: 600;">PRESCRIBE</span>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+
+        <div class="flow-products">
+          <div class="prod-chip soc">
+            <div class="chip-id">C-02</div>
+            <div class="chip-name">SOC</div>
+            <div class="chip-source">自社／24·365</div>
+          </div>
+          <div class="prod-chip pen">
+            <div class="chip-id">C-03</div>
+            <div class="chip-name">AIペネトレ</div>
+            <div class="chip-source">PKSHA共同</div>
+          </div>
+          <div class="prod-chip edu">
+            <div class="chip-id">C-04</div>
+            <div class="chip-name">教育</div>
+            <div class="chip-source">ミシガン大</div>
+          </div>
+          <div class="prod-chip prod">
+            <div class="chip-id">C-05</div>
+            <div class="chip-name">製品調達</div>
+            <div class="chip-source">各社仕入</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="platform-note">
+        ─ スペシャリストが診断し、コンサルが顧客課題に応じて最適なソリューションへ誘導 ─
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Role Matrix -->
+  <div class="section">
+    <div class="section-title">
+      02 — Roles & Responsibilities
+      <span class="ja">役割分担マトリクス（社内 × 社外パートナー）</span>
+    </div>
+
+    <div class="role-matrix">
+      <table class="role-table">
+        <thead>
+          <tr>
+            <th style="width: 22%; text-align: left;">担い手 / Actor</th>
+            <th class="phase-col entry">
+              <span class="phase-name">新規開拓フェーズ</span>
+              <span class="phase-sub">Acquisition · First User</span>
+            </th>
+            <th class="phase-col cont">
+              <span class="phase-name">クロスセルフェーズ</span>
+              <span class="phase-sub">Cross-sell</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr>
+            <td class="actor-cell">
+              <div class="actor-name">社外パートナー</div>
+              <div class="actor-sub">EXTERNAL PARTNER</div>
+            </td>
+            <td class="role-cell entry">
+              <span class="role-marker">主担当</span>
+              <ul>
+                <li>新規顧客への営業</li>
+                <li>導入時のサポート</li>
+                <li>SE業務（導入支援）</li>
+              </ul>
+            </td>
+            <td class="role-cell cont">
+              <span class="role-marker none">関与なし</span>
+              <ul>
+                <li class="muted">クロスセル以降は社内（スペシャリスト/コンサル）が担当</li>
+              </ul>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="actor-cell">
+              <div class="actor-name">セキュリティ<br>スペシャリスト</div>
+              <div class="actor-sub">IN-HOUSE / DIAGNOSIS</div>
+            </td>
+            <td class="role-cell entry">
+              <span class="role-marker">主担当（STAGE 01）</span>
+              <ul>
+                <li><strong>SCSチェック実施</strong>（診断）</li>
+                <li>診断レポート作成</li>
+                <li>結果のコンサルへの引き渡し</li>
+              </ul>
+            </td>
+            <td class="role-cell cont">
+              <span class="role-marker partial">バックアップ</span>
+              <ul>
+                <li>翌年のSCS再診断</li>
+                <li>コンサルへの技術助言</li>
+              </ul>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="actor-cell">
+              <div class="actor-name">コンサル</div>
+              <div class="actor-sub">IN-HOUSE / ADVISORY</div>
+            </td>
+            <td class="role-cell entry">
+              <span class="role-marker none">関与なし</span>
+              <ul>
+                <li class="muted">新規獲得後から関与開始</li>
+              </ul>
+            </td>
+            <td class="role-cell cont">
+              <span class="role-marker">主担当（STAGE 02）</span>
+              <ul>
+                <li>診断結果の解釈・経営説明</li>
+                <li><strong>ソリューションの紹介・誘導</strong></li>
+                <li>クロスセル提案（SOC／教育／ペネトレ／製品）</li>
+                <li>継続伴走</li>
+              </ul>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <div class="role-note">
+      <strong>注：</strong>
+      <strong>新規開拓フェーズ</strong>では社外パートナーが営業し、セキュリティスペシャリストがSCSチェック（診断）を実施。<br>
+      <strong>クロスセルフェーズ</strong>では診断結果を受け、コンサルがソリューションの紹介・誘導・継続伴走を担当。<br>
+      スペシャリストとコンサルは異なるスキルセット・役割であり、別人物が担う想定。
+    </div>
+  </div>
+
+
+  <!-- Section 3: Package Matrix -->
+  <div class="section">
+    <div class="section-title">
+      03 — Package Matrix (Revised)
+      <span class="ja">パッケージ構成 — コア（Tier化）＋ モジュール（自由選択）</span>
+    </div>
+
+    <div class="matrix-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th style="width: 32%;">Component / 商材</th>
+            <th class="tier-col">
+              <span class="tier-name">Entry</span>
+              <span class="tier-sub">Tier I</span>
+            </th>
+            <th class="tier-col t2">
+              <span class="tier-name">Standard</span>
+              <span class="tier-sub">Tier II · Core</span>
+            </th>
+            <th class="tier-col t3">
+              <span class="tier-name">Premium</span>
+              <span class="tier-sub">Tier III</span>
+            </th>
+            <th style="width: 14%;">Option<br><span style="font-size:9px;color:var(--muted);font-family:monospace;">単品追加</span></th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr class="divider core">
+            <td colspan="5">
+              <span class="divider-title">CORE / コア部分（Tierで差別化）</span>
+              <span class="divider-note">— SCS診断とコンサル関与。階層で深さが変わる</span>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="comp-cell scs">
+              <div class="name">C-01 SCSチェック</div>
+              <div class="detail">年1回 / 成熟度アセスメント</div>
+            </td>
+            <td class="check"><span class="y">●</span></td>
+            <td class="check"><span class="y">●</span><div class="note">＋年次レビュー</div></td>
+            <td class="check"><span class="y">●</span><div class="note">＋四半期レビュー</div></td>
+            <td class="check"><span class="n">—</span></td>
+          </tr>
+
+          <tr>
+            <td class="comp-cell cert">
+              <div class="name">★ セキュリティスペシャリスト</div>
+              <div class="detail">SCS診断・レポート作成</div>
+            </td>
+            <td class="check"><span class="y">●</span><div class="note">診断のみ</div></td>
+            <td class="check"><span class="y">●</span><div class="note">診断＋年次レビュー</div></td>
+            <td class="check"><span class="y">●</span><div class="note">診断＋四半期レビュー</div></td>
+            <td class="check"><span class="n">—</span></td>
+          </tr>
+
+          <tr>
+            <td class="comp-cell cert">
+              <div class="name">★ コンサル</div>
+              <div class="detail">紹介・誘導・伴走</div>
+            </td>
+            <td class="check"><span class="y partial">●</span><div class="note">報告会のみ</div></td>
+            <td class="check"><span class="y">●</span><div class="note">月◯時間</div></td>
+            <td class="check"><span class="y">●</span><div class="note">月◯時間（厚め）</div></td>
+            <td class="check"><span class="y partial">+</span><div class="note">時間追加可</div></td>
+          </tr>
+
+          <tr class="divider module">
+            <td colspan="5">
+              <span class="divider-title">SOLUTION MODULES / ソリューションモジュール（顧客が必要なものを自由に選択）</span>
+              <span class="divider-note">— どのTierでも組み合わせ自由。コンサルが処方</span>
+            </td>
+          </tr>
+
+          <tr class="module-row">
+            <td class="comp-cell soc">
+              <div class="name">C-02 SOCモジュール</div>
+              <div class="detail">24/365 監視</div>
+            </td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check t3-cell"><span class="opt">◯</span></td>
+            <td class="check"><span class="y partial">+</span></td>
+          </tr>
+
+          <tr class="module-row">
+            <td class="comp-cell edu">
+              <div class="name">C-04 教育モジュール</div>
+              <div class="detail">ミシガン大プログラム / 一般〜高度</div>
+            </td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check t3-cell"><span class="opt">◯</span></td>
+            <td class="check"><span class="y partial">+</span></td>
+          </tr>
+
+          <tr class="module-row">
+            <td class="comp-cell pen">
+              <div class="name">C-03 AIペネトレモジュール</div>
+              <div class="detail">常時利用 / PKSHA共同</div>
+            </td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check t3-cell"><span class="opt">◯</span></td>
+            <td class="check"><span class="y partial">+</span><div class="note">スポット可</div></td>
+          </tr>
+
+          <tr class="module-row">
+            <td class="comp-cell prod">
+              <div class="name">C-05 製品調達モジュール</div>
+              <div class="detail">EDR / メール / 認証 等</div>
+            </td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check"><span class="opt">◯</span></td>
+            <td class="check t3-cell"><span class="opt">◯</span></td>
+            <td class="check"><span class="y">●</span></td>
+          </tr>
+
+          <tr class="summary">
+            <td>コンサル関与の深さ</td>
+            <td class="check">点（報告会）</td>
+            <td class="check">線（月次伴走）</td>
+            <td class="t3" style="text-align:center;">面（密着伴走）</td>
+            <td class="check">—</td>
+          </tr>
+
+          <tr class="summary">
+            <td>主な課金形態</td>
+            <td class="check">年額</td>
+            <td class="check">月額＋年額</td>
+            <td class="t3" style="text-align:center;">月額＋年額</td>
+            <td class="check">都度</td>
+          </tr>
+
+          <tr class="summary">
+            <td>想定顧客</td>
+            <td class="check" style="font-size:10.5px;color:var(--ink-soft);">まず現状把握</td>
+            <td class="check" style="font-size:10.5px;color:var(--ink-soft);">伴走しながら対策</td>
+            <td class="t3" style="text-align:center;font-size:10.5px;">高度化・対外要求対応</td>
+            <td class="check">—</td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot full">●</span> Tierに標準で含む</div>
+      <div class="legend-item"><span class="legend-dot partial">●</span> 一部含む</div>
+      <div class="legend-item"><span style="display:inline-block;width:22px;height:22px;line-height:20px;border:1.5px dashed var(--c-cert);color:var(--c-cert);border-radius:4px;font-size:13px;font-weight:700;text-align:center;background:#fff;">◯</span> モジュールとして任意追加可（どのTierでも選択可能）</div>
+      <div class="legend-item"><span class="legend-dot partial">+</span> 単品追加可</div>
+      <div class="legend-item"><span class="legend-dot none">—</span> 含まれない</div>
+    </div>
+
+    <div class="role-note" style="margin-top: 14px;">
+      <strong>設計思想：</strong>
+      コア部分（SCS診断＋コンサル関与）はTierで階層化し、関与の深さで価格差別化。<br>
+      ソリューションモジュール（SOC／教育／AIペネトレ／製品）は<strong>顧客が必要なものだけ選択</strong>できる構造。<br>
+      例：<strong>教育不要・AIペネトレ希望</strong> の顧客 → Standard ＋ AIペネトレモジュール ＋ 製品調達モジュール、という組み合わせが可能。
+    </div>
+  </div>
+
+
+  <!-- Section 4: Module Details -->
+  <div class="section">
+    <div class="section-title">
+      04 — Module Details
+      <span class="ja">モジュール詳細</span>
+    </div>
+
+    <!-- SOC Module -->
+    <div class="module-detail soc" style="margin-bottom: 24px;">
+      <div class="module-header">
+        <div class="mod-id">C-02</div>
+        <div class="mod-name">SOCモジュール</div>
+        <div class="mod-tag">OPERATION · 24/365</div>
+      </div>
+
+      <div class="module-tagline">
+        自前でSOCを構築できない中堅・中小企業のための<strong>マネージドSOCサービス</strong>。<br>
+        独自TIとAIによるシステム化で人件費を抑え、<strong>中小企業に届く価格</strong>を実現。
+      </div>
+
+      <div class="module-spec">
+
+        <div class="spec-block">
+          <div class="spec-label">Target / 対象顧客</div>
+          <div class="spec-body">
+            自社でSOCを構築・運用するリソースを持てない<strong>中堅・中小企業</strong>。<br>
+            セキュリティ専任者が不在、もしくは1〜2名体制の組織。
+          </div>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Log Sources / ログ収集対象</div>
+          <ul>
+            <li><strong>EDR</strong>（エンドポイント）</li>
+            <li><strong>FW</strong>（ファイアウォール／ネットワーク機器）</li>
+            <li><strong>サーバ</strong>（オンプレ・データセンター）</li>
+            <li><strong>クラウド</strong>（IaaS/SaaS）</li>
+          </ul>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Coverage / 提供範囲</div>
+          <div class="spec-body">
+            <strong>インシデントレスポンスまでフルカバー</strong><br>
+            ログ収集 → 検知 → 通知 → 初動対応 → 封じ込め・復旧支援
+          </div>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Operation / 稼働体制</div>
+          <div class="spec-body">
+            <strong>24時間・365日 常時稼働</strong><br>
+            将来的に<strong>国内＋海外</strong>の両拠点で運用<br>
+            （フォロー・ザ・サン方式、夜間も人による対応）
+          </div>
+        </div>
+
+        <div class="spec-block full-width">
+          <div class="diff-badge">DIFFERENTIATOR</div>
+          <div class="spec-label">差別化要素</div>
+          <div class="spec-body" style="margin-bottom: 8px;">
+            <strong>独自の脅威インテリジェンス（TI）＋AIセキュリティソリューション</strong>を導入し、検知・分析プロセスを積極的にシステム化。
+            人手依存を減らすことで運用コストを下げ、<strong>大企業向けSOCでは実現できなかった中小企業向けの価格帯</strong>を実現する。
+          </div>
+        </div>
+
+        <div class="spec-block full-width">
+          <div class="spec-label">Pricing Model / 課金モデル</div>
+          <div class="spec-body" style="margin-bottom: 10px;">
+            <strong>月額固定</strong>。ターゲット顧客の規模に応じて階層化。
+          </div>
+          <div class="price-grid">
+            <div class="price-tier">
+              <div class="pt-name">TIER S</div>
+              <div class="pt-target">〜100名規模</div>
+              <div class="pt-price">月額 ◯◯万円</div>
+            </div>
+            <div class="price-tier">
+              <div class="pt-name">TIER M</div>
+              <div class="pt-target">〜300名規模</div>
+              <div class="pt-price">月額 ◯◯万円</div>
+            </div>
+            <div class="price-tier">
+              <div class="pt-name">TIER L</div>
+              <div class="pt-target">〜500名規模</div>
+              <div class="pt-price">月額 ◯◯万円</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- AI Penetration Test Module -->
+    <div class="module-detail pen" style="margin-bottom: 24px;">
+      <div class="module-header">
+        <div class="mod-id">C-03</div>
+        <div class="mod-name">AIペネトレモジュール</div>
+        <div class="mod-tag">VERIFICATION · MONTHLY</div>
+      </div>
+
+      <div class="module-tagline">
+        従来は人が実施していたペネトレーションテストを<strong>AIで自動化</strong>。<br>
+        年1回のスポット診断では捉えきれないリスクを、<strong>月次の定期実行</strong>で継続的に検証する。
+      </div>
+
+      <div class="module-spec">
+
+        <div class="spec-block">
+          <div class="spec-label">Target / 対象顧客</div>
+          <div class="spec-body">
+            自社開発・運用するシステムを持ち、構成変更が頻繁に発生する企業。<br>
+            <strong>年1回のペネトレでは不十分</strong>と感じている、もしくは取引先要求でテスト頻度を上げる必要がある組織。
+          </div>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Test Scope / 診断対象</div>
+          <ul>
+            <li>Webアプリ／Webサービス</li>
+            <li>ネットワーク・インフラ</li>
+            <li>クラウド環境</li>
+            <li><strong>幅広い対象を複合的にカバー</strong></li>
+          </ul>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Frequency / 実施頻度</div>
+          <div class="spec-body">
+            <strong>月次定期実行</strong>（自動）<br>
+            構成変更・リリースのタイミングに合わせ、継続的にリスクを可視化。
+          </div>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Output / 提供物</div>
+          <div class="spec-body">
+            診断レポート（月次）／検出された脆弱性のリスク評価／優先度別の対処指針。<br>
+            コンサルが結果を解釈し、必要な対策を顧客に提案。
+          </div>
+        </div>
+
+        <div class="spec-block full-width">
+          <div class="diff-badge">DIFFERENTIATOR</div>
+          <div class="spec-label">差別化要素</div>
+          <div class="spec-body">
+            <strong>PKSHAとの共同開発によるAI技術</strong>で、従来は人手依存だったペネトレを自動化。<br>
+            「人が年1回行う」業界常識を覆し、<strong>月次の継続的検証を中小企業でも実現可能な価格</strong>で提供する。
+          </div>
+        </div>
+
+        <div class="spec-block full-width">
+          <div class="spec-label">Pricing Model / 課金モデル</div>
+          <div class="spec-body" style="margin-bottom: 10px;">
+            <strong>月額固定</strong>。<strong>診断対象の規模</strong>（IPアドレス数・ホスト数・アプリ数等）に応じて階層化。
+          </div>
+          <div class="price-grid">
+            <div class="price-tier">
+              <div class="pt-name">TIER S</div>
+              <div class="pt-target">小規模対象</div>
+              <div class="pt-price">月額 ◯◯万円</div>
+            </div>
+            <div class="price-tier">
+              <div class="pt-name">TIER M</div>
+              <div class="pt-target">中規模対象</div>
+              <div class="pt-price">月額 ◯◯万円</div>
+            </div>
+            <div class="price-tier">
+              <div class="pt-name">TIER L</div>
+              <div class="pt-target">大規模対象</div>
+              <div class="pt-price">月額 ◯◯万円</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Roadmap -->
+      <div class="roadmap-block">
+        <div class="rm-label">★ Roadmap — 価値の進化</div>
+        <div class="rm-grid">
+          <div class="roadmap-phase">
+            <div class="rp-when">— PHASE 1 / 現在 —</div>
+            <div class="rp-title">既知の攻撃手法を自動検証</div>
+            <div class="rp-desc">確立された攻撃パターンをAIが網羅的に実行し、月次で継続検証。</div>
+          </div>
+          <div class="rm-arrow">→</div>
+          <div class="roadmap-phase future">
+            <div class="rp-when">— PHASE 2 / 将来 —</div>
+            <div class="rp-title">未知の攻撃手法を類推</div>
+            <div class="rp-desc">過去のインシデントから学習し、<strong>未知の攻撃パターンを類推して検証</strong>。新規脅威への先回り対応へ。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Education Module -->
+    <div class="module-detail edu" style="margin-bottom: 24px;">
+      <div class="module-header">
+        <div class="mod-id">C-04</div>
+        <div class="mod-name">教育モジュール</div>
+        <div class="mod-tag">CAPABILITY · 2-TIER</div>
+      </div>
+
+      <div class="module-tagline">
+        <strong>一般社員向けのリテラシー教育</strong>と、<strong>社内のセキュリティ／AIセキュリティを推進する高度人材向けプログラム</strong>の2階層。<br>
+        高度層には<strong>ミシガン大学</strong>のサイバーセキュリティ教材とハンズオン演習を提供する。
+      </div>
+
+      <!-- 2-Level Program Block -->
+      <div class="level-grid">
+
+        <div class="level-card">
+          <div class="lv-tag">LEVEL 1</div>
+          <div class="lv-title">一般社員向け教育</div>
+          <div class="lv-target">For All Employees / Literacy</div>
+          <div class="lv-desc">
+            全社員のセキュリティリテラシーを底上げするための<strong>既存アセット</strong>を活用した教育プログラム。フィッシング・パスワード管理・情報取扱い等の基本領域をカバー。
+          </div>
+          <dl class="lv-meta">
+            <dt>形式</dt>
+            <dd><strong>標準的なLMS</strong>（eラーニング）</dd>
+            <dt>対象</dt>
+            <dd>全社員</dd>
+            <dt>ソース</dt>
+            <dd>既存アセット</dd>
+          </dl>
+        </div>
+
+        <div class="level-card advanced">
+          <div class="lv-tag">LEVEL 2 · PREMIUM</div>
+          <div class="lv-title">高度人材向けプログラム</div>
+          <div class="lv-target">For Specialists & AI Security Leads</div>
+          <div class="lv-desc">
+            社内で<strong>セキュリティ部門</strong>を率いる人材、もしくは<strong>AIセキュリティ</strong>を推進したい人材向け。<strong>ミシガン大学</strong>のサイバーセキュリティ教材を活用した本格プログラム。
+          </div>
+          <dl class="lv-meta">
+            <dt>形式</dt>
+            <dd><strong>オンライン受講＋ハンズオン演習</strong></dd>
+            <dt>対象</dt>
+            <dd>セキュリティ／AI推進担当者</dd>
+            <dt>ソース</dt>
+            <dd><strong>ミシガン大学</strong>提供予定教材</dd>
+          </dl>
+        </div>
+
+      </div>
+
+      <div class="module-spec">
+
+        <div class="spec-block">
+          <div class="spec-label">Target / 対象顧客</div>
+          <div class="spec-body">
+            <strong>Level 1</strong>：全社員のリテラシー底上げを必要とする企業（実質ほぼ全顧客）。<br>
+            <strong>Level 2</strong>：社内にセキュリティ／AIセキュリティの専門人材を育成したい企業。
+          </div>
+        </div>
+
+        <div class="spec-block">
+          <div class="spec-label">Use Case / 提供シーン</div>
+          <ul>
+            <li>SCS診断で<strong>人的セキュリティが脆弱</strong>と判定されたケース</li>
+            <li>社内CSIRT／セキュリティ部門の立ち上げ</li>
+            <li>AIセキュリティ領域への参入準備</li>
+          </ul>
+        </div>
+
+        <div class="spec-block full-width">
+          <div class="diff-badge">DIFFERENTIATOR</div>
+          <div class="spec-label">差別化要素</div>
+          <div class="spec-body">
+            <strong>ミシガン大学のサイバーセキュリティ教材＋ハンズオン演習</strong>を組み込むことで、業界平均的なeラーニング教育とは一線を画した品質・権威性を確保。<br>
+            一般教育（既存LMS）と高度教育（ミシガン大）の<strong>2階層構成</strong>により、お客様の人材育成戦略に幅広く対応する。
+          </div>
+        </div>
+
+        <div class="spec-block full-width">
+          <div class="spec-label">Pricing Model / 課金モデル</div>
+          <div class="spec-body" style="margin-bottom: 10px;">
+            <strong>コースごとの購入型</strong>。お客様のニーズに応じて必要なコースのみを選択可能。
+          </div>
+          <div class="price-grid">
+            <div class="price-tier">
+              <div class="pt-name">LEVEL 1</div>
+              <div class="pt-target">一般社員向けコース</div>
+              <div class="pt-price">◯◯万円 / コース</div>
+            </div>
+            <div class="price-tier">
+              <div class="pt-name">LEVEL 2</div>
+              <div class="pt-target">高度人材向けコース</div>
+              <div class="pt-price">◯◯万円 / コース</div>
+            </div>
+            <div class="price-tier">
+              <div class="pt-name">BUNDLE</div>
+              <div class="pt-target">複数コースまとめ</div>
+              <div class="pt-price">割引適用</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>
